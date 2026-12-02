@@ -32,7 +32,7 @@ class VerticalLayout(BaseTemplate):
     def _transform(self, element, transform_list):
         for t in transform_list:
             element = GroupElement([element])
-            element.moveto(0, t["height"])
+            element.moveby(0, t["height"])
         return element
 
 
@@ -67,10 +67,10 @@ class ColumnLayout(BaseTemplate):
 
         for i in range(rows):
             element = GroupElement([element])
-            element.moveto(0, self.row_height)
+            element.moveby(0, self.row_height)
 
         for i in range(cols):
             element = GroupElement([element])
-            element.moveto(self.col_width, 0)
+            element.moveby(self.col_width, 0)
 
         return element

@@ -1,4 +1,5 @@
 import codecs
+import warnings
 from copy import deepcopy
 
 from lxml import etree
@@ -24,8 +25,8 @@ class FigureElement(object):
 
         self.root = xml_element
 
-    def moveto(self, x, y, scale_x=1, scale_y=None):
-        """Move and scale element.
+    def moveby(self, x, y, scale_x=1, scale_y=None):
+        """Move and scale element relative to its current position.
 
         Parameters
         ----------
@@ -44,6 +45,15 @@ class FigureElement(object):
             "translate(%s, %s) scale(%s %s) %s"
             % (x, y, scale_x, scale_y, self.root.get("transform") or ""),
         )
+
+    def moveto(self, x, y, scale_x=1, scale_y=None):
+        """Deprecated alias for :meth:`moveby`."""
+        warnings.warn(
+            "moveto is deprecated; use moveby instead",
+            DeprecationWarning,
+            stacklevel=2,
+        )
+        self.moveby(x, y, scale_x=scale_x, scale_y=scale_y)
 
     def rotate(self, angle, x=0, y=0):
         """Rotate element by given angle around given pivot.
@@ -118,7 +128,7 @@ class FigureElement(object):
             y-axis scaling factor. To scale down y < 1, scale up y > 1.
 
         """
-        self.moveto(0, 0, x, y)
+        self.moveby(0, 0, x, y)
         return self
 
     def __getitem__(self, i):
