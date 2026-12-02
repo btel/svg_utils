@@ -291,10 +291,11 @@ class SVGFigure(object):
         GroupElement
             All elements of the figure without the ``<svg>`` tag.
         """
-        if "class" in self.root.attrib:
-            attrib = {"class": self.root.attrib["class"]}
-        else:
-            attrib = None
+        attrib = {
+            attr: self.root.attrib[attr]
+            for attr in ("class", "style")
+            if attr in self.root.attrib
+        } or None
         return GroupElement(self.root.getchildren(), attrib=attrib)
 
     def to_str(self):
