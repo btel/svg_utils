@@ -64,7 +64,7 @@ class Element(_transform.FigureElement):
         .. [1] W3C SVG specification:
            https://www.w3.org/TR/SVG/coords.html#Units
         """
-        self.moveto(x, y)
+        self.moveby(x, y)
         return self
 
     def find_id(self, element_id):
