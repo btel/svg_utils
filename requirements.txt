@@ -1,4 +1,4 @@
-nose
+pytest
 numpydoc
 sphinx
 sphinx_rtd_theme
