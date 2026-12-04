@@ -350,7 +350,7 @@ def fromfile(fname):
         newly created :py:class:`SVGFigure` initialised with the file content
     """
     fig = SVGFigure()
-    with open(fname) as fid:
+    with open(fname, "rb") as fid:
         svg_file = etree.parse(fid, parser=etree.XMLParser(huge_tree=True))
 
     fig.root = svg_file.getroot()

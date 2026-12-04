@@ -1,9 +1,5 @@
 #!/usr/bin/env python3
 # coding=utf-8
-from tempfile import NamedTemporaryFile
-
-from nose.tools import ok_
-
 from svgutils import transform
 from svgutils.compose import Unit
 
@@ -21,13 +17,14 @@ circle = """<?xml version="1.0" standalone="no"?>
 def test_get_size():
     svg_fig = transform.fromstring(circle)
     w, h = svg_fig.get_size()
-    ok_((w == "150") & (h == "50"))
+    assert w == "150"
+    assert h == "50"
 
 
 def test_group_class():
     svg_fig = transform.fromstring(circle)
     group = svg_fig.getroot()
-    ok_((group.root.attrib["class"] == "main"))
+    assert group.root.attrib["class"] == "main"
 
 
 def test_skew():
@@ -36,11 +33,11 @@ def test_skew():
 
     # Test skew in y-axis
     group.skew(0, 30)
-    ok_("skewY(30" in group.root.get("transform"))
+    assert "skewY(30" in group.root.get("transform")
 
     # Test skew in x-axis
     group.skew(30, 0)
-    ok_("skewX(30" in group.root.get("transform"))
+    assert "skewX(30" in group.root.get("transform")
 
 
 def test_scale_xy():
@@ -48,7 +45,7 @@ def test_scale_xy():
     group = svg_fig.getroot()
 
     group.scale(0, 30)
-    ok_("scale(0" in group.root.get("transform"))
+    assert "scale(0" in group.root.get("transform")
 
 
 def test_create_svg_figure():
@@ -65,13 +62,12 @@ def test_create_svg_figure():
     assert "svg" in svg_fig.to_str().decode("ascii")
 
 
-def test_svg_figure_writes_width_height_and_view_box():
+def test_svg_figure_writes_width_height_and_view_box(tmp_path):
     svg_fig = transform.SVGFigure(Unit("400mm"), Unit("300mm"))
+    path = tmp_path / "figure.svg"
+    svg_fig.save(path)
 
-    with NamedTemporaryFile() as f1:
-        svg_fig.save(f1.name)
-        with open(f1.name) as f2:
-            written_content = f2.read()
+    written_content = path.read_text(encoding="ascii")
 
     assert 'width="400.0mm"' in written_content
     assert 'height="300.0mm"' in written_content
