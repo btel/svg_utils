@@ -116,7 +116,6 @@ class SVG(Element):
             if fix_mpl:
                 w, h = svg.get_size()
                 svg.set_size((w.replace("pt", ""), h.replace("pt", "")))
-            super(SVG, self).__init__(svg.getroot().root)
 
             # if height/width is in % units, we can't store the absolute values
             if svg.width.endswith("%"):
@@ -127,6 +126,36 @@ class SVG(Element):
                 self._height = None
             else:
                 self._height = Unit(svg.height).to("px")
+
+            group = svg.getroot().root
+            if (
+                svg.root.get("viewBox") is not None
+                and self.width is not None
+                and self.height is not None
+            ):
+                # A group has no viewport. Keep one for the renderer to apply
+                # the viewBox origin, scale and preserveAspectRatio itself.
+                viewport = svg.root.makeelement(
+                    _transform.SVG + "svg",
+                    width=str(self._width),
+                    height=str(self._height),
+                    viewBox=svg.root.get("viewBox"),
+                )
+                # Keep source selectors (e.g. .plot > rect) on the direct
+                # parent, without applying inherited properties twice.
+                viewport.attrib.update(group.attrib)
+                group.attrib.clear()
+                for key in ("preserveAspectRatio", "overflow", "style"):
+                    if key in svg.root.attrib:
+                        viewport.set(key, svg.root.get(key))
+                viewport.extend(group[:])
+                group.append(viewport)
+                self._viewport = viewport
+            super(SVG, self).__init__(group)
+
+    def __getitem__(self, i):
+        # Still expose the source children, not the generated viewport.
+        return _transform.FigureElement(getattr(self, "_viewport", self.root)[i])
 
     @property
     def width(self):
@@ -307,6 +336,19 @@ class Figure(Panel):
         self.width = Unit(width)
         self.height = Unit(height)
 
+    def _svg_figure(self):
+        # Layout uses px user units; keep the physical dimensions separately.
+        size = (self.width, self.height)
+        viewport = size
+        if all(length.unit in Unit.per_inch for length in size):
+            viewport = [
+                length if length.unit == "px" else length.to("px") for length in size
+            ]
+        element = _transform.SVGFigure(*viewport)
+        element.set_size(tuple(str(length) for length in size))
+        element.append(self)
+        return element
+
     def save(self, fname):
         """Save figure to SVG file.
 
@@ -315,16 +357,11 @@ class Figure(Panel):
         fname : str
             Full path to file.
         """
-        element = _transform.SVGFigure(self.width, self.height)
-        element.append(self)
-        element.save(os.path.join(CONFIG["figure.save_path"], fname))
+        self._svg_figure().save(os.path.join(CONFIG["figure.save_path"], fname))
 
     def tostr(self):
         """Export SVG as a string"""
-        element = _transform.SVGFigure(self.width, self.height)
-        element.append(self)
-        svgstr = element.to_str()
-        return svgstr
+        return self._svg_figure().to_str()
 
     def _repr_svg_(self):
         return self.tostr().decode("ascii")
